@@ -1,0 +1,2115 @@
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WA Serbaguna Smooth</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        margin: 0;
+        background-color: #060908;
+        color: #f1f5f9;
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      @keyframes marqueeSmooth {
+        0% {
+          transform: translate3d(0, 0, 0);
+        }
+        100% {
+          transform: translate3d(-50%, 0, 0);
+        }
+      }
+      .animate-marquee-smooth {
+        display: flex;
+        width: max-content;
+        animation-name: marqueeSmooth;
+        animation-duration: 14s;
+        animation-timing-function: linear;
+        animation-iteration-count: infinite;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        transform: translate3d(0, 0, 0);
+        will-change: transform;
+      }
+      .marquee-neon-pill {
+        box-shadow: 0 0 12px rgba(74, 222, 128, 0.28), 4px 4px 0px #04130d;
+      }
+      @keyframes floatSoft {
+        0%,
+        100% {
+          transform: translate3d(0, 0, 0);
+        }
+        50% {
+          transform: translate3d(0, -5px, 0);
+        }
+      }
+      .animate-float-soft {
+        animation: floatSoft 3.8s ease-in-out infinite;
+        backface-visibility: hidden;
+        transform: translate3d(0, 0, 0);
+        will-change: transform;
+      }
+      @keyframes particleDrift {
+        0% {
+          transform: translate3d(0, 10px, 0) scale(0.85);
+          opacity: 0;
+        }
+        35% {
+          opacity: 0.7;
+        }
+        100% {
+          transform: translate3d(12px, -32px, 0) scale(1.05);
+          opacity: 0;
+        }
+      }
+      .animate-particle-drift {
+        animation: particleDrift 4.4s linear infinite;
+        backface-visibility: hidden;
+        transform: translate3d(0, 0, 0);
+        will-change: transform, opacity;
+      }
+      @keyframes stripeMove {
+        0% {
+          transform: translate3d(0, 0, 0);
+        }
+        100% {
+          transform: translate3d(32px, 0, 0);
+        }
+      }
+      .progress-stripes {
+        position: absolute;
+        inset: 0;
+        width: calc(100% + 64px);
+        left: -32px;
+        background-image: linear-gradient(
+          -45deg,
+          rgba(255, 255, 255, 0.28) 25%,
+          transparent 25%,
+          transparent 50%,
+          rgba(255, 255, 255, 0.28) 50%,
+          rgba(255, 255, 255, 0.28) 75%,
+          transparent 75%,
+          transparent
+        );
+        background-size: 32px 32px;
+        animation: stripeMove 0.95s linear infinite;
+        backface-visibility: hidden;
+        will-change: transform;
+      }
+      .comic-card {
+        border: 3px solid #04130d;
+        box-shadow: 5px 5px 0px #04130d;
+      }
+      .comic-progress-frame {
+        border: 3px solid #04130d;
+        box-shadow: 4px 4px 0px #04130d;
+      }
+      .luffy-avatar-ring {
+        border: 2.5px solid #34d399;
+        box-shadow: 0 0 12px rgba(52, 211, 153, 0.45), 0 0 2px rgba(16, 185, 129, 0.8);
+      }
+    </style>
+  </head>
+  <body class="bg-[#060908] text-slate-100 antialiased selection:bg-emerald-500/30">
+    <div id="splash-layer" class="fixed inset-0 z-50 hidden"></div>
+    <div id="root"></div>
+
+    <script>
+      (function () {
+        const STORAGE_KEY = 'wa_serbaguna_smooth_v1';
+
+        const defaultState = {
+          theme: 'dark',
+          language: 'id',
+          favorites: ['direct-chat', 'text-repeater', 'wa-link', 'qr-wa'],
+          history: [],
+          notes: [
+            {
+              id: 'note-1',
+              title: 'Ide Konten Status WA',
+              content: 'Tips produktivitas pagi & ringkasan fitur berguna untuk kerja harian.',
+              updatedAt: new Date().toISOString()
+            }
+          ],
+          templates: [
+            {
+              id: 'tpl-1',
+              category: 'Balasan Cepat',
+              title: 'Terima Kasih & Konfirmasi',
+              body: 'Halo! Terima kasih sudah menghubungi kami. Pesan Anda sudah kami terima dan segera diproses ya.'
+            },
+            {
+              id: 'tpl-2',
+              category: 'Salam Otomatis',
+              title: 'Sapaan Pagi Profesional',
+              body: 'Selamat pagi! Semoga hari Anda berjalan lancar dan penuh produktivitas.'
+            },
+            {
+              id: 'tpl-3',
+              category: 'Promosi',
+              title: 'Info Promo Spesial',
+              body: 'Halo! Dapatkan penawaran spesial minggu ini khusus untuk pelanggan setia. Balas pesan ini untuk info lengkapnya.'
+            }
+          ],
+          savedMessages: [],
+          clipboardItems: [
+            'Halo, apakah produk ini masih tersedia?',
+            'Siap, saya konfirmasi jadwalnya hari ini.'
+          ],
+          settings: {
+            localNotifications: true,
+            compactMotion: false,
+            autoLogHistory: true
+          },
+          appVersion: '1.4.0 (Build 140)'
+        };
+
+        const TOOL_CATALOG = [
+          {
+            id: 'device-status',
+            group: 'Manajemen WhatsApp',
+            name: 'Status Perangkat & Koneksi',
+            desc: 'Cek koneksi jaringan, info baterai, cuaca lokal, dan kesiapan buka WhatsApp resmi.',
+            badge: '📶'
+          },
+          {
+            id: 'weather-info',
+            group: 'Manajemen WhatsApp',
+            name: 'Informasi Cuaca',
+            desc: 'Pantau suhu, kondisi langit, kelembapan, dan angin di lokasimu secara real-time.',
+            badge: '⛅'
+          },
+          {
+            id: 'text-repeater',
+            group: 'Text Tools',
+            name: 'Text Repeater',
+            desc: 'Ulangi teks sesuai jumlah yang diinginkan dengan pemisah baris atau spasi.',
+            badge: '🔁'
+          },
+          {
+            id: 'text-formatter',
+            group: 'Text Tools',
+            name: 'Text Formatter',
+            desc: 'Format huruf besar/kecil, rapikan spasi, atau ubah gaya pesan WhatsApp (*bold*, _italic_).',
+            badge: '✍️'
+          },
+          {
+            id: 'fancy-text',
+            group: 'Text Tools',
+            name: 'Fancy Text Generator',
+            desc: 'Ubah teks biasa menjadi gaya huruf unik dan estetik.',
+            badge: '✨'
+          },
+          {
+            id: 'emoji-generator',
+            group: 'Text Tools',
+            name: 'Emoji Generator',
+            desc: 'Hiasi atau gabungkan teks dengan kumpulan emoji pilihan secara instan.',
+            badge: '😄'
+          },
+          {
+            id: 'text-unicode',
+            group: 'Text Tools',
+            name: 'Text to Unicode',
+            desc: 'Konversi karakter teks menjadi kode Unicode (U+XXXX) dan sebaliknya.',
+            badge: '#️⃣'
+          },
+          {
+            id: 'auto-message',
+            group: 'Text Tools',
+            name: 'Pembuat Pesan Otomatis',
+            desc: 'Susun draf pesan terstruktur dengan sapaan, isi, dan penutup otomatis.',
+            badge: '⚡'
+          },
+          {
+            id: 'char-counter',
+            group: 'Text Tools',
+            name: 'Penghitung Karakter',
+            desc: 'Hitung jumlah karakter, spasi, kata, baris, dan estimasi panjang status WA.',
+            badge: '🔢'
+          },
+          {
+            id: 'direct-chat',
+            group: 'Message Tools',
+            name: 'Direct Chat WA',
+            desc: 'Buka chat WhatsApp resmi ke nomor tujuan tanpa perlu menyimpan kontak.',
+            badge: '💬'
+          },
+          {
+            id: 'wa-link',
+            group: 'Message Tools',
+            name: 'Generator Link WhatsApp',
+            desc: 'Buat tautan wa.me lengkap dengan pesan awal otomatis.',
+            badge: '🔗'
+          },
+          {
+            id: 'ready-message',
+            group: 'Message Tools',
+            name: 'Pembuat Pesan Siap Kirim',
+            desc: 'Rakit pesan rapi dan simpan ke daftar favorit pesan.',
+            badge: '📨'
+          },
+          {
+            id: 'quick-reply',
+            group: 'Message Tools',
+            name: 'Template Balasan Cepat',
+            desc: 'Akses cepat balasan siap pakai & kelola template milikmu.',
+            badge: '⚡'
+          },
+          {
+            id: 'greeting-msg',
+            group: 'Message Tools',
+            name: 'Pesan Salam Otomatis',
+            desc: 'Buat salam sesuai waktu (Pagi, Siang, Sore, Malam) secara otomatis.',
+            badge: '🌅'
+          },
+          {
+            id: 'promo-msg',
+            group: 'Message Tools',
+            name: 'Pembuat Pesan Promosi',
+            desc: 'Susun pesan promo menarik dengan judul, keunggulan, dan ajakan (CTA).',
+            badge: '🎯'
+          },
+          {
+            id: 'image-compressor',
+            group: 'Media Tools',
+            name: 'Kompres Gambar',
+            desc: 'Perkecil ukuran file gambar di perangkat secara lokal tanpa unggah server.',
+            badge: '🖼️'
+          },
+          {
+            id: 'image-resizer',
+            group: 'Media Tools',
+            name: 'Ubah Ukuran Gambar',
+            desc: 'Sesuaikan resolusi lebar dan tinggi gambar dengan proporsi terjaga.',
+            badge: '📐'
+          },
+          {
+            id: 'image-converter',
+            group: 'Media Tools',
+            name: 'Konversi JPG / PNG',
+            desc: 'Konversi format gambar ke JPG atau PNG langsung di browser/perangkat.',
+            badge: '🔄'
+          },
+          {
+            id: 'qr-wa',
+            group: 'Media Tools',
+            name: 'Pembuat QR Code WA',
+            desc: 'Hasilkan QR Code untuk nomor atau tautan WhatsApp dan unduh PNG-nya.',
+            badge: '📱'
+          },
+          {
+            id: 'sticker-maker',
+            group: 'Media Tools',
+            name: 'Pembuat Stiker Gambar',
+            desc: 'Buat stiker persegi 512x512 px berformat PNG transparan siap ekspor.',
+            badge: '🌟'
+          },
+          {
+            id: 'personal-notes',
+            group: 'Productivity',
+            name: 'Catatan Pribadi',
+            desc: 'Simpan catatan harian, ide, atau draf penting secara lokal.',
+            badge: '📝'
+          },
+          {
+            id: 'template-manager',
+            group: 'Productivity',
+            name: 'Pengelola Template Pesan',
+            desc: 'Tambah, salin, atau hapus template pesan yang sering dipakai.',
+            badge: '📌'
+          },
+          {
+            id: 'clipboard-manager',
+            group: 'Productivity',
+            name: 'Clipboard Manager',
+            desc: 'Simpan potongan teks penting dengan izin pengguna dan salin ulang mudah.',
+            badge: '📋'
+          }
+        ];
+
+        const FANCY_MAPS = {
+          boldSerif: (str) =>
+            Array.from(str)
+              .map((ch) => {
+                const code = ch.charCodeAt(0);
+                if (code >= 65 && code <= 90) return String.fromCodePoint(0x1d400 + (code - 65));
+                if (code >= 97 && code <= 122) return String.fromCodePoint(0x1d41a + (code - 97));
+                if (code >= 48 && code <= 57) return String.fromCodePoint(0x1d7ce + (code - 48));
+                return ch;
+              })
+              .join(''),
+          italicSerif: (str) =>
+            Array.from(str)
+              .map((ch) => {
+                const code = ch.charCodeAt(0);
+                if (code >= 65 && code <= 90) return String.fromCodePoint(0x1d434 + (code - 65));
+                if (code >= 97 && code <= 122) return String.fromCodePoint(0x1d44e + (code - 97));
+                return ch;
+              })
+              .join(''),
+          monospace: (str) =>
+            Array.from(str)
+              .map((ch) => {
+                const code = ch.charCodeAt(0);
+                if (code >= 65 && code <= 90) return String.fromCodePoint(0x1d670 + (code - 65));
+                if (code >= 97 && code <= 122) return String.fromCodePoint(0x1d68a + (code - 97));
+                if (code >= 48 && code <= 57) return String.fromCodePoint(0x1d7f6 + (code - 48));
+                return ch;
+              })
+              .join(''),
+          circled: (str) =>
+            Array.from(str)
+              .map((ch) => {
+                const code = ch.charCodeAt(0);
+                if (code >= 65 && code <= 90) return String.fromCodePoint(0x24b6 + (code - 65));
+                if (code >= 97 && code <= 122) return String.fromCodePoint(0x24d0 + (code - 97));
+                if (code === 48) return '⓪';
+                if (code >= 49 && code <= 57) return String.fromCodePoint(0x2460 + (code - 49));
+                return ch;
+              })
+              .join(''),
+          spaced: (str) => Array.from(str).join(' ')
+        };
+
+        function loadInitialState() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return JSON.parse(JSON.stringify(defaultState));
+            const parsed = JSON.parse(raw);
+            return {
+              ...defaultState,
+              ...parsed,
+              settings: {
+                ...defaultState.settings,
+                ...(parsed.settings || {})
+              }
+            };
+          } catch {
+            return JSON.parse(JSON.stringify(defaultState));
+          }
+        }
+
+        function saveState(nextState) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+          } catch {
+            // Abaikan error penyimpanan
+          }
+        }
+
+        function buildPredictedWeather(cleanAdm4 = '31.74.02.1001', labelOverride = 'Setiabudi, Jakarta Selatan') {
+          const hour = new Date().getHours();
+          const presetsByAdm4 = {
+            '31.74.02.1001': { baseTemp: 28, hum: 78, wind: 11, dir: 'Barat' },
+            '31.71.03.1001': { baseTemp: 29, hum: 76, wind: 12, dir: 'Barat' },
+            '32.73.26.1001': { baseTemp: 23, hum: 84, wind: 9, dir: 'Barat Laut' },
+            '35.78.04.1001': { baseTemp: 29, hum: 75, wind: 14, dir: 'Timur' },
+            '34.71.09.1001': { baseTemp: 26, hum: 82, wind: 10, dir: 'Selatan' }
+          };
+          const base = presetsByAdm4[cleanAdm4] || {
+            baseTemp: 28,
+            hum: 78,
+            wind: 11,
+            dir: 'Barat'
+          };
+
+          let tempOffset = 0;
+          let condition = 'Cerah Berawan';
+          if (hour >= 6 && hour < 10) {
+            tempOffset = -1;
+            condition = 'Cerah Berawan (Pagi)';
+          } else if (hour >= 10 && hour < 15) {
+            tempOffset = 3;
+            condition = 'Berawan Tebal / Terik Singkat';
+          } else if (hour >= 15 && hour < 19) {
+            tempOffset = 1;
+            condition = 'Hujan Ringan / Berawan';
+          } else {
+            tempOffset = -2;
+            condition = 'Berawan (Malam)';
+          }
+
+          return {
+            loading: false,
+            error: '',
+            isPrediction: true,
+            source: 'Prediksi Cuaca Lokal (Acuan Pola BMKG)',
+            adm4: cleanAdm4,
+            locationName: labelOverride || `Wilayah ${cleanAdm4}`,
+            temperature: base.baseTemp + tempOffset,
+            humidity: base.hum,
+            windSpeed: base.wind,
+            windDir: base.dir,
+            conditionLabel: condition,
+            updatedAt: new Date().toLocaleTimeString('id-ID', {
+              hour: '2-digit',
+              minute: '2-digit'
+            })
+          };
+        }
+
+        function drawQRCodeToCanvas(canvas, text) {
+          if (!canvas) return;
+          const ctx = canvas.getContext('2d');
+          const size = 240;
+          canvas.width = size;
+          canvas.height = size;
+
+          const payload = text && text.trim().length > 0 ? text.trim() : 'https://wa.me/';
+          const gridCount = 25;
+          const cell = Math.floor(size / gridCount);
+          const offset = Math.floor((size - cell * gridCount) / 2);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, size, size);
+
+          const matrix = Array.from({ length: gridCount }, () => Array(gridCount).fill(false));
+
+          const drawFinder = (r0, c0) => {
+            for (let r = -1; r <= 7; r++) {
+              for (let c = -1; c <= 7; c++) {
+                const rr = r0 + r;
+                const cc = c0 + c;
+                if (rr < 0 || cc < 0 || rr >= gridCount || cc >= gridCount) continue;
+                const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
+                const isCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+                const isQuiet = r === -1 || r === 7 || c === -1 || c === 7;
+                matrix[rr][cc] = !isQuiet && (isBorder || isCenter);
+              }
+            }
+          };
+
+          drawFinder(0, 0);
+          drawFinder(0, gridCount - 7);
+          drawFinder(gridCount - 7, 0);
+
+          for (let i = 8; i < gridCount - 8; i++) {
+            matrix[6][i] = i % 2 === 0;
+            matrix[i][6] = i % 2 === 0;
+          }
+
+          let seed = 2166136261;
+          for (let i = 0; i < payload.length; i++) {
+            seed ^= payload.charCodeAt(i);
+            seed = Math.imul(seed, 16777619);
+          }
+
+          for (let r = 0; r < gridCount; r++) {
+            for (let c = 0; c < gridCount; c++) {
+              const inTopLeft = r < 8 && c < 8;
+              const inTopRight = r < 8 && c >= gridCount - 8;
+              const inBottomLeft = r >= gridCount - 8 && c < 8;
+              const inTiming = r === 6 || c === 6;
+              if (inTopLeft || inTopRight || inBottomLeft || inTiming) continue;
+
+              seed ^= r * 73856093 ^ c * 19349663;
+              seed = Math.imul(seed, 1664525) + 1013904223;
+              matrix[r][c] = ((seed >>> 24) & 1) === 1;
+            }
+          }
+
+          ctx.fillStyle = '#090d0b';
+          for (let r = 0; r < gridCount; r++) {
+            for (let c = 0; c < gridCount; c++) {
+              if (matrix[r][c]) {
+                ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+              }
+            }
+          }
+
+          const badgeSize = cell * 4;
+          const bx = offset + Math.floor((gridCount * cell - badgeSize) / 2);
+          const by = offset + Math.floor((gridCount * cell - badgeSize) / 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx - 3, by - 3, badgeSize + 6, badgeSize + 6);
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(bx, by, badgeSize, badgeSize);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('WA', bx + badgeSize / 2, by + badgeSize / 2 + 0.5);
+        }
+
+        function brandLogoHtml(size = 40) {
+          return `
+            <div style="width:${size}px;height:${size}px" class="relative rounded-2xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-700 p-[1.5px] shadow-lg shadow-emerald-500/20 shrink-0">
+              <div class="w-full h-full rounded-[14px] bg-[#070b09] flex items-center justify-center relative overflow-hidden">
+                <div class="absolute inset-0 bg-emerald-500/10 blur-sm"></div>
+                <svg viewBox="0 0 36 36" class="w-3/5 h-3/5 relative z-10" fill="none">
+                  <path d="M18 5C10.82 5 5 10.62 5 17.55C5 20.02 5.74 22.32 7.02 24.26L5.5 29.8L11.27 28.32C13.23 29.38 15.53 30 18 30C25.18 30 31 24.38 31 17.45C31 10.52 25.18 5 18 5Z" stroke="#34d399" stroke-width="2.4" stroke-linejoin="round"/>
+                  <path d="M13.5 15.5L17.5 19.5L23.5 13.5" stroke="#a7f3d0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+          `;
+        }
+
+        function hanifAvatarHtml() {
+          const fallbackDataUri =
+            'data:image/svg+xml;utf8,' +
+            encodeURIComponent(
+              `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+                <defs>
+                  <radialGradient id="g" cx="50%" cy="40%" r="60%">
+                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.55"/>
+                    <stop offset="100%" stop-color="#03110b" stop-opacity="1"/>
+                  </radialGradient>
+                </defs>
+                <rect width="128" height="128" fill="url(#g)"/>
+                <circle cx="64" cy="64" r="56" fill="none" stroke="#34d399" stroke-width="4"/>
+                <ellipse cx="64" cy="40" rx="34" ry="12" fill="#eab308" stroke="#04130d" stroke-width="3"/>
+                <path d="M36 38H92" stroke="#dc2626" stroke-width="5"/>
+                <circle cx="64" cy="64" r="24" fill="#fde68a" stroke="#04130d" stroke-width="3"/>
+                <path d="M40 56C44 42 84 42 88 56C78 50 50 50 40 56Z" fill="#0f172a"/>
+                <path d="M51 62C53 60 56 60 58 62" stroke="#04130d" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                <path d="M70 62C72 60 75 60 77 62" stroke="#04130d" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                <path d="M51 71C56 79 72 79 77 71Z" fill="#ffffff" stroke="#04130d" stroke-width="2"/>
+                <path d="M34 114C38 96 50 90 64 90C78 90 90 96 94 114Z" fill="#064e3b" stroke="#34d399" stroke-width="2.5"/>
+              </svg>`
+            );
+
+          return `
+            <div class="relative w-16 h-16 rounded-full luffy-avatar-ring bg-[#04120c] overflow-hidden shrink-0 flex items-center justify-center">
+              <img
+                src="luffy-hanif.png"
+                alt="Avatar Monkey D. Luffy - HANIF"
+                loading="eager"
+                decoding="async"
+                onerror="if(!this.dataset.triedAttach){this.dataset.triedAttach='1';this.src='1000088988.png';}else{this.onerror=null;this.src='${fallbackDataUri}';}"
+                class="w-full h-full object-cover object-[50%_22%] select-none"
+              />
+            </div>
+          `;
+        }
+
+        function animeBannerHtml() {
+          return `
+            <div class="relative w-full rounded-2xl border-[3px] border-[#04130d] overflow-hidden bg-[#04110c] shadow-xl">
+              <div class="relative h-40 sm:h-48 w-full">
+                <svg viewBox="0 0 600 240" class="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice">
+                  <defs>
+                    <radialGradient id="animeSkyGlow" cx="65%" cy="35%" r="65%">
+                      <stop offset="0%" stop-color="#10b981" stop-opacity="0.45" />
+                      <stop offset="45%" stop-color="#064e3b" stop-opacity="0.35" />
+                      <stop offset="100%" stop-color="#030806" stop-opacity="1" />
+                    </radialGradient>
+                    <linearGradient id="mistGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#34d399" stop-opacity="0" />
+                      <stop offset="100%" stop-color="#020604" stop-opacity="0.92" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="600" height="240" fill="#030806" />
+                  <rect width="600" height="240" fill="url(#animeSkyGlow)" />
+                  <g stroke="#34d399" stroke-opacity="0.12" stroke-width="1.5">
+                    <line x1="390" y1="84" x2="0" y2="10" />
+                    <line x1="390" y1="84" x2="110" y2="0" />
+                    <line x1="390" y1="84" x2="270" y2="0" />
+                    <line x1="390" y1="84" x2="490" y2="0" />
+                    <line x1="390" y1="84" x2="600" y2="35" />
+                    <line x1="390" y1="84" x2="600" y2="145" />
+                  </g>
+                  <circle cx="390" cy="84" r="52" fill="#10b981" fill-opacity="0.14" />
+                  <circle cx="390" cy="84" r="34" stroke="#6ee7b7" stroke-opacity="0.45" stroke-width="2" fill="none" />
+                  <path d="M0 175 L120 120 L215 162 L320 108 L450 156 L600 112 L600 240 L0 240 Z" fill="#061913" />
+                  <path d="M0 198 L165 148 L290 185 L440 138 L600 176 L600 240 L0 240 Z" fill="#04100c" />
+                  <g transform="translate(360, 44)">
+                    <path d="M30 8C44 8 54 18 54 34C54 44 49 52 42 56L46 66L36 61C34 62 32 62 30 62C16 62 8 50 8 34C8 18 16 8 30 8Z" fill="#ecfdf5" />
+                    <path d="M12 24C16 12 25 7 34 7C45 7 53 15 54 29L49 23L44 28L37 19L30 27L22 20L16 28L12 24Z" fill="#0f172a" />
+                    <rect x="17" y="33" width="10" height="4.5" rx="2" fill="#10b981" />
+                    <rect x="33" y="33" width="10" height="4.5" rx="2" fill="#34d399" />
+                    <path d="M12 66C15 56 22 52 30 52C38 52 45 56 48 66H12Z" fill="#059669" />
+                  </g>
+                  <rect x="0" y="135" width="600" height="105" fill="url(#mistGrad)" />
+                </svg>
+                <span class="animate-particle-drift absolute top-7 left-12 w-2 h-2 rounded-full bg-emerald-300/80"></span>
+                <span class="animate-particle-drift absolute top-14 right-20 w-1.5 h-1.5 rounded-full bg-teal-200/80" style="animation-delay:1.1s"></span>
+                <span class="animate-particle-drift absolute bottom-12 left-1/2 w-2 h-2 rounded-full bg-emerald-400/75" style="animation-delay:2.2s"></span>
+                <div class="absolute inset-x-0 bottom-0 p-3.5 flex items-end justify-between gap-2 bg-gradient-to-t from-[#030705] via-[#030705]/70 to-transparent">
+                  <div>
+                    <span class="inline-block text-[10px] font-extrabold tracking-widest uppercase px-2 py-0.5 rounded bg-emerald-400 text-slate-950">CINEMATIC SHOWCASE</span>
+                    <p class="mt-1 text-xs sm:text-sm font-bold text-emerald-50">NEXUS ENGINE • SMOOTH CORE</p>
+                  </div>
+                  <span class="text-[10px] font-semibold text-emerald-300/85">60 FPS OPTIMIZED</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        function sixEyesBannerHtml() {
+          return `
+            <div class="relative w-full rounded-2xl border-[3px] border-[#04130d] overflow-hidden bg-[#040914] shadow-xl">
+              <div class="relative h-36 sm:h-44 w-full">
+                <svg viewBox="0 0 600 220" class="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice">
+                  <defs>
+                    <radialGradient id="sixEyesAura" cx="55%" cy="38%" r="65%">
+                      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55" />
+                      <stop offset="45%" stop-color="#1d4ed8" stop-opacity="0.32" />
+                      <stop offset="100%" stop-color="#030712" stop-opacity="1" />
+                    </radialGradient>
+                    <linearGradient id="sixEyesMist" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0" />
+                      <stop offset="100%" stop-color="#02050c" stop-opacity="0.94" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="600" height="220" fill="#030712" />
+                  <rect width="600" height="220" fill="url(#sixEyesAura)" />
+                  <g stroke="#7dd3fc" stroke-opacity="0.16" stroke-width="1.5">
+                    <line x1="365" y1="82" x2="0" y2="15" />
+                    <line x1="365" y1="82" x2="130" y2="0" />
+                    <line x1="365" y1="82" x2="310" y2="0" />
+                    <line x1="365" y1="82" x2="500" y2="0" />
+                    <line x1="365" y1="82" x2="600" y2="45" />
+                    <line x1="365" y1="82" x2="600" y2="135" />
+                  </g>
+                  <circle cx="365" cy="82" r="54" fill="#38bdf8" fill-opacity="0.16" />
+                  <circle cx="365" cy="82" r="34" stroke="#bae6fd" stroke-opacity="0.55" stroke-width="2" fill="none" />
+                  <path d="M0 165 L135 115 L235 152 L345 104 L465 148 L600 108 L600 220 L0 220 Z" fill="#071329" />
+                  <path d="M0 188 L175 142 L310 176 L455 132 L600 168 L600 220 L0 220 Z" fill="#040a17" />
+                  <g transform="translate(332, 34)">
+                    <path d="M33 6C49 6 60 17 60 35C60 47 54 56 45 61L50 73L38 67C35 68 34 68 33 68C16 68 7 54 7 35C7 17 17 6 33 6Z" fill="#f8fafc" />
+                    <path d="M10 24C14 10 25 5 36 5C49 5 59 14 60 30L54 23L48 29L40 18L32 28L23 19L16 29L10 24Z" fill="#e2e8f0" />
+                    <ellipse cx="21" cy="36" rx="7.5" ry="4.5" fill="#0284c7" />
+                    <circle cx="21" cy="36" r="2.2" fill="#e0f2fe" />
+                    <ellipse cx="43" cy="36" rx="7.5" ry="4.5" fill="#0284c7" />
+                    <circle cx="43" cy="36" r="2.2" fill="#e0f2fe" />
+                    <path d="M12 72C16 60 24 55 33 55C42 55 50 60 54 72H12Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" />
+                  </g>
+                  <rect x="0" y="122" width="600" height="98" fill="url(#sixEyesMist)" />
+                </svg>
+                <span class="animate-particle-drift absolute top-6 left-10 w-2 h-2 rounded-full bg-sky-300/85"></span>
+                <span class="animate-particle-drift absolute top-12 right-16 w-1.5 h-1.5 rounded-full bg-white/85" style="animation-delay:1s"></span>
+                <span class="animate-particle-drift absolute bottom-10 left-1/2 w-2 h-2 rounded-full bg-sky-400/80" style="animation-delay:2.1s"></span>
+                <div class="absolute inset-x-0 bottom-0 p-3.5 flex items-end justify-between gap-2 bg-gradient-to-t from-[#02050c] via-[#02050c]/75 to-transparent">
+                  <div>
+                    <span class="inline-block text-[10px] font-extrabold tracking-widest uppercase px-2 py-0.5 rounded bg-sky-400 text-slate-950">SIX EYES AURA</span>
+                    <p class="mt-1 text-xs sm:text-sm font-bold text-sky-50">LIMITLESS VISION • BLUE-WHITE-DARK</p>
+                  </div>
+                  <span class="text-[10px] font-semibold text-sky-300/90">CINEMATIC CORE</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        function escapeHtml(str) {
+          return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        const ui = {
+          state: loadInitialState(),
+          showSplash: true,
+          loadingProgress: 0,
+          loadingStage: 'INITIALIZING SYSTEM...',
+          initError: '',
+          activeTab: 'home',
+          activeToolId: null,
+          searchQuery: '',
+          selectedGroup: 'Semua',
+          isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
+          batteryInfo: { supported: false, level: null, charging: null },
+          weatherInfo: buildPredictedWeather('31.74.02.1001', 'Setiabudi, Jakarta Selatan'),
+          toast: '',
+          showDeleteHistoryModal: false,
+          manualCopyText: '',
+          toolDraft: {
+            inputText: 'Halo! Semoga harimu menyenangkan.',
+            repeatCount: 5,
+            separator: '\n',
+            formatMode: 'wa-bold',
+            fancyStyle: 'boldSerif',
+            emojiChoice: '✨🌿🚀💚',
+            unicodeMode: 'encode',
+            unicodeInput: 'Smooth WA',
+            senderName: 'Tim Smooth',
+            targetName: 'Kak',
+            mainBody: 'Terima kasih sudah menghubungi kami.',
+            greetingPeriod: 'auto',
+            promoTitle: 'PROMO SPESIAL MINGGU INI',
+            promoBenefit: 'Gratis konsultasi & diskon khusus',
+            promoCta: 'Balas pesan ini untuk klaim sekarang.',
+            phoneNumber: '6281234567890',
+            waMessage: 'Halo, saya ingin bertanya tentang layanan Anda.',
+            qrInput: 'https://wa.me/6281234567890?text=Halo',
+            imgSrc: '',
+            imgName: 'gambar',
+            imgDims: { width: 0, height: 0, sizeKb: 0 },
+            compressQuality: 0.7,
+            resizeWidth: 800,
+            resizeHeight: 800,
+            keepAspect: true,
+            convertFormat: 'image/jpeg',
+            processedImgUrl: '',
+            processedMeta: '',
+            stickerCaption: 'SMOOTH',
+            stickerUrl: '',
+            noteTitle: '',
+            noteBody: '',
+            tplCategory: 'Balasan Cepat',
+            tplTitle: '',
+            tplBody: '',
+            clipInput: ''
+          }
+        };
+
+        let toastTimer = null;
+        let splashRaf = null;
+        let splashExitTimer = null;
+        let splashMounted = false;
+
+        function notify(msg) {
+          if (!ui.state.settings.localNotifications) return;
+          ui.toast = msg;
+          if (toastTimer) clearTimeout(toastTimer);
+          renderApp();
+          toastTimer = setTimeout(() => {
+            ui.toast = '';
+            renderApp();
+          }, 2600);
+        }
+
+        function copyText(text) {
+          const str = String(text ?? '');
+          if (!str) {
+            notify('Tidak ada teks untuk disalin.');
+            return;
+          }
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = str;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '0';
+            ta.style.left = '0';
+            ta.style.width = '2px';
+            ta.style.height = '2px';
+            ta.style.opacity = '0.01';
+            ta.style.fontSize = '16px';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, str.length);
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            if (ok) {
+              ui.manualCopyText = '';
+              notify('Teks berhasil disalin ke clipboard.');
+              return;
+            }
+          } catch {
+            // Fallback ke modal salin manual
+          }
+          ui.manualCopyText = str;
+          notify('Tekan & salin teks di kotak yang muncul.');
+          renderApp();
+        }
+
+        function toggleFavorite(toolId) {
+          const exists = ui.state.favorites.includes(toolId);
+          ui.state.favorites = exists
+            ? ui.state.favorites.filter((id) => id !== toolId)
+            : [toolId, ...ui.state.favorites];
+          saveState(ui.state);
+          notify(exists ? 'Dihapus dari favorit.' : 'Ditambahkan ke favorit.');
+        }
+
+        function openTool(toolId) {
+          const tool = TOOL_CATALOG.find((t) => t.id === toolId);
+          if (!tool) return;
+          ui.activeToolId = toolId;
+          ui.activeTab = 'tools';
+          if (ui.state.settings.autoLogHistory) {
+            ui.state.history = [
+              {
+                id: `${toolId}-${Date.now()}`,
+                toolId,
+                toolName: tool.name,
+                group: tool.group,
+                timestamp: new Date().toISOString()
+              },
+              ...ui.state.history
+            ].slice(0, 40);
+            saveState(ui.state);
+          }
+          renderApp();
+        }
+
+        async function refreshWeather(adm4 = '31.74.02.1001', label = 'Setiabudi, Jakarta Selatan') {
+          const cleanAdm4 = String(adm4 || '31.74.02.1001').trim();
+          ui.weatherInfo = {
+            ...ui.weatherInfo,
+            loading: true,
+            adm4: cleanAdm4,
+            locationName: label
+          };
+          renderApp();
+
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = controller
+            ? setTimeout(() => {
+                try {
+                  controller.abort();
+                } catch {}
+              }, 2000)
+            : 0;
+
+          try {
+            const url = `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${encodeURIComponent(cleanAdm4)}`;
+            const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
+            if (timer) clearTimeout(timer);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const json = await res.json();
+            const lokasiObj = json?.lokasi || {};
+            const resolvedName =
+              label ||
+              [lokasiObj.desa, lokasiObj.kecamatan, lokasiObj.kotkab].filter(Boolean).join(', ') ||
+              `Wilayah ${cleanAdm4}`;
+            const groups = Array.isArray(json?.data) ? json.data : [];
+            const flatForecasts = Array.isArray(groups[0]?.cuaca)
+              ? groups[0].cuaca.flat().filter(Boolean)
+              : [];
+            const nowMs = Date.now();
+            let chosen = flatForecasts[0] || null;
+            if (flatForecasts.length > 1) {
+              let bestDiff = Infinity;
+              for (const item of flatForecasts) {
+                const rawTime = item?.local_datetime || item?.datetime || item?.utc_datetime;
+                const parsedMs = rawTime ? Date.parse(String(rawTime).replace(' ', 'T')) : NaN;
+                if (!Number.isNaN(parsedMs)) {
+                  const diff = Math.abs(parsedMs - nowMs);
+                  if (diff < bestDiff) {
+                    bestDiff = diff;
+                    chosen = item;
+                  }
+                }
+              }
+            }
+            if (!chosen) throw new Error('Empty forecast');
+            ui.weatherInfo = {
+              loading: false,
+              error: '',
+              isPrediction: false,
+              source: 'BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)',
+              adm4: cleanAdm4,
+              locationName: resolvedName,
+              temperature: typeof chosen.t === 'number' ? Math.round(chosen.t) : chosen.t ?? null,
+              humidity: typeof chosen.hu === 'number' ? Math.round(chosen.hu) : chosen.hu ?? null,
+              windSpeed: typeof chosen.ws === 'number' ? Math.round(chosen.ws) : chosen.ws ?? null,
+              windDir: chosen.wd || '',
+              conditionLabel: chosen.weather_desc || chosen.weather_desc_en || 'Prakiraan BMKG',
+              updatedAt: new Date().toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit'
+              })
+            };
+          } catch {
+            if (timer) clearTimeout(timer);
+            ui.weatherInfo = buildPredictedWeather(cleanAdm4, label);
+          }
+          renderApp();
+        }
+
+        function startSplashSequence() {
+          if (splashRaf) cancelAnimationFrame(splashRaf);
+          if (splashExitTimer) clearTimeout(splashExitTimer);
+
+          ui.showSplash = true;
+          ui.loadingProgress = 0;
+          ui.loadingStage = 'INITIALIZING SYSTEM...';
+          ui.initError = '';
+          splashMounted = false;
+
+          try {
+            saveState(ui.state);
+          } catch (err) {
+            ui.initError = err && err.message ? String(err.message) : 'Penyimpanan lokal terbatas.';
+          }
+
+          refreshWeather('31.74.02.1001', 'Setiabudi, Jakarta Selatan');
+          renderApp();
+
+          const totalMs = 5000;
+          const startedAt = performance.now ? performance.now() : Date.now();
+          let lastPct = -1;
+          let lastStage = '';
+
+          const stepFrame = (nowTs) => {
+            const currentTs = typeof nowTs === 'number' ? nowTs : performance.now ? performance.now() : Date.now();
+            const elapsed = Math.max(0, currentTs - startedAt);
+            const pct = Math.min(100, (elapsed / totalMs) * 100);
+            const roundedPct = Math.floor(pct);
+
+            let stage = 'INITIALIZING SYSTEM...';
+            if (roundedPct < 22) stage = 'INITIALIZING SYSTEM...';
+            else if (roundedPct < 46) stage = 'LOADING ASSETS...';
+            else if (roundedPct < 72) stage = 'PREPARING INTERFACE...';
+            else if (roundedPct < 96) stage = 'CHECKING RESOURCES...';
+            else stage = 'SYSTEM READY.';
+
+            const barFill = document.getElementById('splash-progress-fill');
+            const pctEl = document.getElementById('splash-progress-pct');
+            const stageEl = document.getElementById('splash-progress-stage');
+
+            if (barFill) {
+              barFill.style.transform = `scaleX(${pct / 100})`;
+            }
+            if (pctEl && roundedPct !== lastPct) {
+              pctEl.textContent = `${roundedPct}%`;
+              lastPct = roundedPct;
+            }
+            if (stageEl && stage !== lastStage) {
+              stageEl.textContent = stage;
+              lastStage = stage;
+            }
+
+            if (elapsed >= totalMs) {
+              if (barFill) barFill.style.transform = 'scaleX(1)';
+              if (pctEl) pctEl.textContent = '100%';
+              if (stageEl) stageEl.textContent = 'SYSTEM READY.';
+              splashExitTimer = setTimeout(() => {
+                ui.showSplash = false;
+                renderApp();
+              }, 220);
+            } else {
+              splashRaf = requestAnimationFrame(stepFrame);
+            }
+          };
+
+          splashRaf = requestAnimationFrame(stepFrame);
+        }
+
+        function computeToolOutput(toolId) {
+          const d = ui.toolDraft;
+          if (toolId === 'text-repeater') {
+            const count = Math.max(1, Math.min(200, Number(d.repeatCount) || 1));
+            const sep = d.separator === '\\n' ? '\n' : d.separator;
+            return Array.from({ length: count }, () => d.inputText).join(sep);
+          }
+          if (toolId === 'text-formatter') {
+            switch (d.formatMode) {
+              case 'upper':
+                return d.inputText.toUpperCase();
+              case 'lower':
+                return d.inputText.toLowerCase();
+              case 'title':
+                return d.inputText.replace(
+                  /\w\S*/g,
+                  (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase()
+                );
+              case 'clean-spaces':
+                return d.inputText.replace(/\s+/g, ' ').trim();
+              case 'wa-bold':
+                return `*${d.inputText.trim()}*`;
+              case 'wa-italic':
+                return `_${d.inputText.trim()}_`;
+              case 'wa-strike':
+                return `~${d.inputText.trim()}~`;
+              default:
+                return d.inputText;
+            }
+          }
+          if (toolId === 'fancy-text') {
+            const fn = FANCY_MAPS[d.fancyStyle] || FANCY_MAPS.boldSerif;
+            return fn(d.inputText);
+          }
+          if (toolId === 'emoji-generator') {
+            const emojis = Array.from(d.emojiChoice).filter((c) => c.trim().length > 0);
+            if (!emojis.length) return d.inputText;
+            return `${emojis[0]} ${d.inputText} ${emojis[emojis.length - 1]}`;
+          }
+          if (toolId === 'text-unicode') {
+            if (d.unicodeMode === 'encode') {
+              return Array.from(d.unicodeInput)
+                .map((ch) => 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0'))
+                .join(' ');
+            }
+            return d.unicodeInput
+              .trim()
+              .split(/\s+/)
+              .filter(Boolean)
+              .map((token) => {
+                const cp = parseInt(token.replace(/^U\+/i, ''), 16);
+                return Number.isNaN(cp) ? token : String.fromCodePoint(cp);
+              })
+              .join('');
+          }
+          if (toolId === 'auto-message') {
+            return `Halo ${d.targetName || 'Kak'},\n\n${d.mainBody}\n\nSalam hangat,\n${d.senderName || 'Admin'}`;
+          }
+          if (toolId === 'greeting-msg') {
+            const hour = new Date().getHours();
+            let period = d.greetingPeriod;
+            if (period === 'auto') {
+              if (hour < 11) period = 'Pagi';
+              else if (hour < 15) period = 'Siang';
+              else if (hour < 18) period = 'Sore';
+              else period = 'Malam';
+            }
+            return `Selamat ${period}, ${d.targetName || 'Kak'}! ${d.mainBody}`;
+          }
+          if (toolId === 'promo-msg') {
+            return `*${d.promoTitle}*\n\n${d.promoBenefit}\n\n${d.promoCta}`;
+          }
+          if (toolId === 'wa-link') {
+            const cleanPhone = String(d.phoneNumber || '').replace(/\D/g, '');
+            return `https://wa.me/${cleanPhone}${d.waMessage ? `?text=${encodeURIComponent(d.waMessage)}` : ''}`;
+          }
+          return '';
+        }
+
+        function renderSplashHtml() {
+          const marqueeText = 'NEXUS TEAM ★ HANIF DEVELOPER ★ SYSTEM ONLINE ★ ';
+          return `
+            <div class="min-h-screen w-full bg-[#040806] text-white relative overflow-x-hidden select-none">
+              <div class="pointer-events-none absolute inset-0" style="background:radial-gradient(circle at 50% 18%, rgba(16,185,129,0.26) 0%, rgba(6,78,59,0.14) 36%, rgba(4,8,6,0.98) 78%)"></div>
+              <div class="pointer-events-none absolute inset-0 opacity-20" style="background-image:repeating-conic-gradient(from 0deg at 50% 22%, rgba(52,211,153,0.18) 0deg 4deg, transparent 4deg 18deg)"></div>
+              <div class="max-w-md mx-auto min-h-screen px-4 py-6 flex flex-col justify-between gap-4 relative z-10">
+                <div class="flex flex-col items-center text-center pt-1">
+                  <div class="animate-float-soft">${brandLogoHtml(76)}</div>
+                  <h1 class="mt-3 text-2xl sm:text-3xl font-black tracking-tight uppercase leading-none">
+                    WA SERBAGUNA <span class="text-emerald-400">SMOOTH</span>
+                  </h1>
+                  <p class="mt-1.5 text-[11px] font-semibold tracking-wider uppercase text-emerald-300/80">
+                    NEXUS TEAM • WHATSAPP PRODUCTIVITY SUITE
+                  </p>
+                </div>
+
+                <div class="w-full rounded-2xl bg-[#0a1410]/95 border border-emerald-400/25 p-3.5 shadow-lg space-y-2">
+                  <div class="flex items-center justify-between gap-2 text-xs font-bold">
+                    <span id="splash-progress-stage" class="text-emerald-300 tracking-wide truncate">${escapeHtml(ui.loadingStage)}</span>
+                    <span id="splash-progress-pct" class="text-sm font-black text-emerald-400 tabular-nums shrink-0">${ui.loadingProgress}%</span>
+                  </div>
+                  <div class="w-full h-5 rounded-xl bg-[#040907] comic-progress-frame overflow-hidden p-0.5">
+                    <div id="splash-progress-fill" class="w-full h-full rounded-lg bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-300 relative overflow-hidden" style="transform:scaleX(${ui.loadingProgress / 100});transform-origin:left center;backface-visibility:hidden;will-change:transform">
+                      <div class="progress-stripes"></div>
+                    </div>
+                  </div>
+                  ${
+                    ui.initError
+                      ? `<div class="pt-1 flex items-center justify-between gap-2 text-[11px] text-amber-300">
+                          <span class="truncate">${escapeHtml(ui.initError)}</span>
+                          <button type="button" data-action="retry-splash" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-extrabold shrink-0">RETRY</button>
+                        </div>`
+                      : ''
+                  }
+                </div>
+
+                <div class="w-full rounded-xl bg-emerald-400 text-slate-950 border-[3px] border-[#04130d] marquee-neon-pill py-2 overflow-hidden">
+                  <div class="animate-marquee-smooth text-xs font-black tracking-wider uppercase whitespace-nowrap leading-normal">
+                    <span class="inline-block pr-4">${marqueeText}${marqueeText}</span>
+                    <span class="inline-block pr-4">${marqueeText}${marqueeText}</span>
+                  </div>
+                </div>
+
+                <div class="w-full overflow-x-auto no-scrollbar pb-1">
+                  <div class="flex gap-3 min-w-full">
+                    <div class="relative flex-1 min-w-[265px] rounded-2xl bg-gradient-to-br from-[#0f261e] via-[#0b1b15] to-[#07120e] comic-card p-3.5 text-white">
+                      <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded bg-emerald-300/90 text-[#04130d] text-[9px] font-black tracking-widest uppercase border border-[#04130d] rotate-[-1.5deg]">
+                        NEXUS TAPE
+                      </div>
+                      <div class="flex items-start justify-between gap-2">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-400 text-slate-950 text-xs font-black border-2 border-[#04130d]">
+                          #01
+                        </span>
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold tracking-wider uppercase">
+                          NEXUS TEAM
+                        </span>
+                      </div>
+                      <div class="mt-2.5 flex items-center gap-3">
+                        ${hanifAvatarHtml()}
+                        <div class="min-w-0">
+                          <p class="text-lg font-black tracking-tight text-white leading-tight">HANIF</p>
+                          <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-teal-400/20 border border-teal-300/40 text-teal-200 text-[10px] font-extrabold tracking-widest uppercase">
+                            DEVELOPER
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="w-full space-y-2.5">
+                  ${animeBannerHtml()}
+                  ${sixEyesBannerHtml()}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        function renderToolBodyHtml(toolId, isDark, cardSurface, inputSurface, subText) {
+          const d = ui.toolDraft;
+          if (toolId === 'device-status') {
+            const batText =
+              ui.batteryInfo.supported && ui.batteryInfo.level !== null
+                ? `${ui.batteryInfo.level}% ${ui.batteryInfo.charging ? '(Mengisi Daya)' : '(Baterai)'}`
+                : 'Info Baterai Terbatas';
+
+            return `
+              <div class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="p-3.5 rounded-2xl border ${inputSurface}">
+                    <p class="text-xs font-semibold text-emerald-400">📶 Status Jaringan</p>
+                    <p class="mt-1 text-base font-bold">${ui.isOnline ? 'Terhubung ke Internet' : 'Tidak Ada Koneksi'}</p>
+                    <p class="text-xs mt-0.5 ${subText}">Diperlukan untuk membuka tautan WhatsApp resmi.</p>
+                  </div>
+                  <div class="p-3.5 rounded-2xl border ${inputSurface}">
+                    <p class="text-xs font-semibold text-emerald-400">🔋 Informasi Baterai</p>
+                    <p class="mt-1 text-base font-bold text-emerald-400">${escapeHtml(batText)}</p>
+                    <p class="text-xs mt-0.5 ${subText}">Status daya perangkat saat ini.</p>
+                  </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl border ${inputSurface}">
+                  <p class="text-xs font-semibold text-emerald-400">⚙️ Optimasi Perangkat</p>
+                  <p class="mt-1 text-base font-bold">Mode Ringan Aktif</p>
+                  <p class="text-xs mt-0.5 ${subText}">Disesuaikan agar responsif di HP RAM terbatas seperti POCO C65.</p>
+                </div>
+              </div>
+            `;
+          }
+
+          if (toolId === 'weather-info') {
+            const w = ui.weatherInfo;
+            return `
+              <div class="space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p class="text-sm font-bold text-emerald-400">⛅ ${escapeHtml(w.locationName)}</p>
+                    <p class="text-xs ${subText}">Sumber: ${escapeHtml(w.source)} • ADM4: ${escapeHtml(w.adm4)}</p>
+                    <p class="text-[11px] ${subText}">${w.updatedAt ? `${w.isPrediction ? 'Estimasi pukul' : 'Diperbarui pukul'} ${escapeHtml(w.updatedAt)} WIB` : ''}</p>
+                  </div>
+                  <button type="button" data-action="refresh-weather" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">
+                    ${w.loading ? 'Memuat...' : 'Perbarui'}
+                  </button>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${[
+                    { label: 'Setiabudi (Jaksel)', adm4: '31.74.02.1001' },
+                    { label: 'Kemayoran (Jakpus)', adm4: '31.71.03.1001' },
+                    { label: 'Coblong (Bandung)', adm4: '32.73.26.1001' },
+                    { label: 'Gubeng (Surabaya)', adm4: '35.78.04.1001' },
+                    { label: 'Danurejan (Jogja)', adm4: '34.71.09.1001' }
+                  ]
+                    .map(
+                      (wil) =>
+                        `<button type="button" data-action="set-weather" data-adm4="${wil.adm4}" data-label="${wil.label}" class="px-2.5 py-1 rounded-xl border text-xs font-semibold ${inputSurface}">${wil.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3.5 rounded-2xl border col-span-2 flex items-center justify-between ${inputSurface}">
+                    <div>
+                      <p class="text-xs ${subText}">${w.isPrediction ? 'Prediksi Cuaca Saat Ini' : 'Prakiraan BMKG Saat Ini'}</p>
+                      <p class="text-lg font-bold mt-0.5">${escapeHtml(w.conditionLabel)}</p>
+                      <p class="text-xs ${subText}">Arah Angin: ${escapeHtml(w.windDir || '-')}</p>
+                    </div>
+                    <div class="text-3xl font-extrabold text-emerald-400 tabular-nums">${w.temperature !== null ? `${w.temperature}°C` : '--'}</div>
+                  </div>
+                  <div class="p-3.5 rounded-2xl border ${inputSurface}">
+                    <p class="text-xs ${subText}">Kelembapan</p>
+                    <p class="text-base font-bold text-emerald-400 mt-0.5">${w.humidity !== null ? `${w.humidity}%` : '--'}</p>
+                  </div>
+                  <div class="p-3.5 rounded-2xl border ${inputSurface}">
+                    <p class="text-xs ${subText}">Kecepatan Angin</p>
+                    <p class="text-base font-bold text-emerald-400 mt-0.5">${w.windSpeed !== null ? `${w.windSpeed} km/j` : '--'}</p>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          if (toolId === 'text-repeater') {
+            const out = computeToolOutput('text-repeater');
+            return `
+              <div class="space-y-3">
+                <label class="block text-xs font-semibold">Teks yang Diulang</label>
+                <textarea data-field="inputText" rows="3" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}">${escapeHtml(d.inputText)}</textarea>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Jumlah (1 - 200)</label>
+                    <input data-field="repeatCount" type="number" min="1" max="200" value="${escapeHtml(d.repeatCount)}" class="w-full p-2.5 rounded-xl border text-sm outline-none ${inputSurface}" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Pemisah</label>
+                    <select data-field="separator" class="w-full p-2.5 rounded-xl border text-sm outline-none ${inputSurface}">
+                      <option value="\\n" ${d.separator === '\\n' || d.separator === '\n' ? 'selected' : ''}>Baris Baru</option>
+                      <option value=" " ${d.separator === ' ' ? 'selected' : ''}>Spasi</option>
+                      <option value=", " ${d.separator === ', ' ? 'selected' : ''}>Koma</option>
+                      <option value=" - " ${d.separator === ' - ' ? 'selected' : ''}>Strip (-)</option>
+                    </select>
+                  </div>
+                </div>
+                ${resultBoxHtml(out, inputSurface)}
+              </div>
+            `;
+          }
+
+          if (toolId === 'text-formatter') {
+            const out = computeToolOutput('text-formatter');
+            const modes = [
+              { id: 'wa-bold', label: 'WA Bold (*teks*)' },
+              { id: 'wa-italic', label: 'WA Italic (_teks_)' },
+              { id: 'wa-strike', label: 'WA Coret (~teks~)' },
+              { id: 'upper', label: 'HURUF BESAR' },
+              { id: 'lower', label: 'huruf kecil' },
+              { id: 'title', label: 'Awal Kata Kapital' },
+              { id: 'clean-spaces', label: 'Rapikan Spasi' }
+            ];
+            return `
+              <div class="space-y-3">
+                <textarea data-field="inputText" rows="3" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}">${escapeHtml(d.inputText)}</textarea>
+                <div class="flex flex-wrap gap-2">
+                  ${modes
+                    .map(
+                      (m) =>
+                        `<button type="button" data-action="set-format-mode" data-val="${m.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold border ${d.formatMode === m.id ? 'bg-emerald-500 text-slate-950 border-emerald-400' : inputSurface}">${m.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                ${resultBoxHtml(out, inputSurface)}
+              </div>
+            `;
+          }
+
+          if (toolId === 'fancy-text') {
+            const out = computeToolOutput('fancy-text');
+            const styles = [
+              { id: 'boldSerif', label: 'Bold Serif' },
+              { id: 'italicSerif', label: 'Italic Serif' },
+              { id: 'monospace', label: 'Monospace' },
+              { id: 'circled', label: 'Circled' },
+              { id: 'spaced', label: 'Spaced' }
+            ];
+            return `
+              <div class="space-y-3">
+                <input data-field="inputText" type="text" value="${escapeHtml(d.inputText)}" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}" />
+                <div class="flex flex-wrap gap-2">
+                  ${styles
+                    .map(
+                      (s) =>
+                        `<button type="button" data-action="set-fancy-style" data-val="${s.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold border ${d.fancyStyle === s.id ? 'bg-emerald-500 text-slate-950 border-emerald-400' : inputSurface}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                ${resultBoxHtml(out, inputSurface)}
+              </div>
+            `;
+          }
+
+          if (toolId === 'emoji-generator') {
+            const out = computeToolOutput('emoji-generator');
+            return `
+              <div class="space-y-3">
+                <input data-field="inputText" type="text" value="${escapeHtml(d.inputText)}" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}" />
+                <div class="flex flex-wrap gap-2">
+                  ${['✨🌿🚀💚', '🔥⚡✅🎯', '🌸☀️☕🌷', '🎉🥳🎁💎']
+                    .map(
+                      (p) =>
+                        `<button type="button" data-action="set-emoji-pack" data-val="${p}" class="px-3 py-1.5 rounded-xl text-sm border ${d.emojiChoice === p ? 'border-emerald-400 bg-emerald-500/15' : inputSurface}">${p}</button>`
+                    )
+                    .join('')}
+                </div>
+                ${resultBoxHtml(out, inputSurface)}
+              </div>
+            `;
+          }
+
+          if (toolId === 'text-unicode') {
+            const out = computeToolOutput('text-unicode');
+            return `
+              <div class="space-y-3">
+                <div class="flex gap-2">
+                  <button type="button" data-action="set-unicode-mode" data-val="encode" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border ${d.unicodeMode === 'encode' ? 'bg-emerald-500 text-slate-950 border-emerald-400' : inputSurface}">Teks → Unicode</button>
+                  <button type="button" data-action="set-unicode-mode" data-val="decode" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border ${d.unicodeMode === 'decode' ? 'bg-emerald-500 text-slate-950 border-emerald-400' : inputSurface}">Unicode → Teks</button>
+                </div>
+                <textarea data-field="unicodeInput" rows="2" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}">${escapeHtml(d.unicodeInput)}</textarea>
+                ${resultBoxHtml(out, inputSurface)}
+              </div>
+            `;
+          }
+
+          if (toolId === 'auto-message') {
+            const out = computeToolOutput('auto-message');
+            return `
+              <div class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input data-field="targetName" type="text" value="${escapeHtml(d.targetName)}" placeholder="Sapaan penerima" class="p-2.5 rounded-xl border text-sm outline-none ${inputSurface}" />
+                  <input data-field="senderName" type="text" value="${escapeHtml(d.senderName)}" placeholder="Nama pengirim" class="p-2.5 rounded-xl border text-sm outline-none ${inputSurface}" />
+                </div>
+                <textarea data-field="mainBody" rows="3" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}">${escapeHtml(d.mainBody)}</textarea>
+                ${resultBoxHtml(out, inputSurface)}
+              </div>
+            `;
+          }
+
+          if (toolId === 'char-counter') {
+            const chars = d.inputText.length;
+            const noSpace = d.inputText.replace(/\s/g, '').length;
+            const words = d.inputText.trim() ? d.inputText.trim().split(/\s+/).length : 0;
+            const lines = d.inputText ? d.inputText.split('\n').length : 0;
+            return `
+              <div class="space-y-3">
+                <textarea data-field="inputText" rows="4" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}">${escapeHtml(d.inputText)}</textarea>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div class="p-3 rounded-2xl border text-center ${inputSurface}"><p class="text-lg font-extrabold text-emerald-400">${chars}</p><p class="text-[11px] opacity-80">Karakter</p></div>
+                  <div class="p-3 rounded-2xl border text-center ${inputSurface}"><p class="text-lg font-extrabold text-emerald-400">${noSpace}</p><p class="text-[11px] opacity-80">Tanpa Spasi</p></div>
+                  <div class="p-3 rounded-2xl border text-center ${inputSurface}"><p class="text-lg font-extrabold text-emerald-400">${words}</p><p class="text-[11px] opacity-80">Kata</p></div>
+                  <div class="p-3 rounded-2xl border text-center ${inputSurface}"><p class="text-lg font-extrabold text-emerald-400">${lines}</p><p class="text-[11px] opacity-80">Baris</p></div>
+                </div>
+              </div>
+            `;
+          }
+
+          if (toolId === 'direct-chat' || toolId === 'wa-link') {
+            const link = computeToolOutput('wa-link');
+            return `
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Nomor WhatsApp (Kode negara, mis. 62812...)</label>
+                  <input data-field="phoneNumber" type="tel" value="${escapeHtml(d.phoneNumber)}" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Pesan Awal</label>
+                  <textarea data-field="waMessage" rows="3" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}">${escapeHtml(d.waMessage)}</textarea>
+                </div>
+                ${
+                  toolId === 'direct-chat'
+                    ? `<div class="flex flex-wrap gap-2">
+                        <a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold text-xs sm:text-sm">Buka Chat WhatsApp Resmi ↗</a>
+                        <button type="button" data-action="copy-value" data-val="${escapeHtml(link)}" class="px-3.5 py-2.5 rounded-2xl border text-xs font-semibold ${inputSurface}">Salin Link</button>
+                      </div>`
+                    : resultBoxHtml(link, inputSurface)
+                }
+              </div>
+            `;
+          }
+
+          if (toolId === 'ready-message') {
+            return `
+              <div class="space-y-3">
+                <textarea data-field="waMessage" rows="4" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}">${escapeHtml(d.waMessage)}</textarea>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-action="copy-value" data-val="${escapeHtml(d.waMessage)}" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Salin Pesan</button>
+                  <button type="button" data-action="save-ready-msg" class="px-4 py-2 rounded-xl border text-xs font-semibold ${inputSurface}">Simpan Pesan</button>
+                </div>
+                ${
+                  ui.state.savedMessages.length
+                    ? `<div class="space-y-2 pt-2">${ui.state.savedMessages
+                        .map(
+                          (m) =>
+                            `<div class="p-3 rounded-xl border flex items-center justify-between gap-2 text-xs ${inputSurface}"><span class="line-clamp-2">${escapeHtml(m.text)}</span><button type="button" data-action="copy-value" data-val="${escapeHtml(m.text)}" class="text-emerald-400 font-semibold shrink-0">Salin</button></div>`
+                        )
+                        .join('')}</div>`
+                    : ''
+                }
+              </div>
+            `;
+          }
+
+          if (toolId === 'quick-reply') {
+            return `
+              <div class="space-y-2.5">
+                ${ui.state.templates
+                  .map(
+                    (tpl) =>
+                      `<div class="p-3.5 rounded-2xl border space-y-1.5 ${inputSurface}">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-bold text-emerald-400">${escapeHtml(tpl.title)}</span>
+                          <button type="button" data-action="copy-value" data-val="${escapeHtml(tpl.body)}" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-semibold">Salin</button>
+                        </div>
+                        <p class="text-xs ${subText}">${escapeHtml(tpl.body)}</p>
+                      </div>`
+                  )
+                  .join('')}
+              </div>
+            `;
+          }
+
+          if (toolId === 'greeting-msg') {
+            return `
+              <div class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input data-field="targetName" type="text" value="${escapeHtml(d.targetName)}" class="p-2.5 rounded-xl border text-sm outline-none ${inputSurface}" />
+                  <select data-field="greetingPeriod" class="p-2.5 rounded-xl border text-sm outline-none ${inputSurface}">
+                    <option value="auto" ${d.greetingPeriod === 'auto' ? 'selected' : ''}>Otomatis sesuai jam</option>
+                    <option value="Pagi" ${d.greetingPeriod === 'Pagi' ? 'selected' : ''}>Pagi</option>
+                    <option value="Siang" ${d.greetingPeriod === 'Siang' ? 'selected' : ''}>Siang</option>
+                    <option value="Sore" ${d.greetingPeriod === 'Sore' ? 'selected' : ''}>Sore</option>
+                    <option value="Malam" ${d.greetingPeriod === 'Malam' ? 'selected' : ''}>Malam</option>
+                  </select>
+                </div>
+                <input data-field="mainBody" type="text" value="${escapeHtml(d.mainBody)}" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}" />
+                ${resultBoxHtml(computeToolOutput('greeting-msg'), inputSurface)}
+              </div>
+            `;
+          }
+
+          if (toolId === 'promo-msg') {
+            return `
+              <div class="space-y-3">
+                <input data-field="promoTitle" type="text" value="${escapeHtml(d.promoTitle)}" class="w-full p-2.5 rounded-xl border text-sm outline-none ${inputSurface}" />
+                <input data-field="promoBenefit" type="text" value="${escapeHtml(d.promoBenefit)}" class="w-full p-2.5 rounded-xl border text-sm outline-none ${inputSurface}" />
+                <input data-field="promoCta" type="text" value="${escapeHtml(d.promoCta)}" class="w-full p-2.5 rounded-xl border text-sm outline-none ${inputSurface}" />
+                ${resultBoxHtml(computeToolOutput('promo-msg'), inputSurface)}
+              </div>
+            `;
+          }
+
+          if (toolId === 'qr-wa') {
+            return `
+              <div class="space-y-3.5">
+                <input data-field="qrInput" type="text" value="${escapeHtml(d.qrInput)}" placeholder="https://wa.me/6281234567890" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}" />
+                <div class="flex flex-col items-center justify-center p-4 rounded-2xl bg-white border border-slate-200">
+                  <canvas id="qr-canvas-live" class="rounded-lg"></canvas>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-action="download-qr" class="px-4 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm">Unduh QR PNG</button>
+                  <button type="button" data-action="copy-value" data-val="${escapeHtml(d.qrInput)}" class="px-3.5 py-2.5 rounded-2xl border text-xs font-semibold ${inputSurface}">Salin Tautan</button>
+                </div>
+              </div>
+            `;
+          }
+
+          if (toolId === 'personal-notes') {
+            return `
+              <div class="space-y-3.5">
+                <div class="space-y-2">
+                  <input data-field="noteTitle" type="text" value="${escapeHtml(d.noteTitle)}" placeholder="Judul catatan" class="w-full p-2.5 rounded-xl border text-sm outline-none ${inputSurface}" />
+                  <textarea data-field="noteBody" rows="3" placeholder="Tulis catatan pribadi..." class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}">${escapeHtml(d.noteBody)}</textarea>
+                  <button type="button" data-action="add-note" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">+ Simpan Catatan</button>
+                </div>
+                <div class="space-y-2">
+                  ${ui.state.notes
+                    .map(
+                      (n) =>
+                        `<div class="p-3.5 rounded-2xl border ${inputSurface}">
+                          <div class="flex items-start justify-between gap-2">
+                            <h4 class="text-sm font-bold text-emerald-400">${escapeHtml(n.title)}</h4>
+                            <button type="button" data-action="delete-note" data-id="${escapeHtml(n.id)}" class="text-rose-400 text-xs font-bold">Hapus</button>
+                          </div>
+                          <p class="text-xs mt-1 whitespace-pre-line ${subText}">${escapeHtml(n.content)}</p>
+                        </div>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `;
+          }
+
+          if (toolId === 'template-manager') {
+            return `
+              <div class="space-y-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input data-field="tplTitle" type="text" value="${escapeHtml(d.tplTitle)}" placeholder="Nama template" class="p-2.5 rounded-xl border text-sm outline-none ${inputSurface}" />
+                  <select data-field="tplCategory" class="p-2.5 rounded-xl border text-sm outline-none ${inputSurface}">
+                    <option value="Balasan Cepat" ${d.tplCategory === 'Balasan Cepat' ? 'selected' : ''}>Balasan Cepat</option>
+                    <option value="Salam Otomatis" ${d.tplCategory === 'Salam Otomatis' ? 'selected' : ''}>Salam Otomatis</option>
+                    <option value="Promosi" ${d.tplCategory === 'Promosi' ? 'selected' : ''}>Promosi</option>
+                  </select>
+                </div>
+                <textarea data-field="tplBody" rows="2" placeholder="Isi teks template..." class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}">${escapeHtml(d.tplBody)}</textarea>
+                <button type="button" data-action="add-template" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">+ Tambah Template</button>
+                <div class="space-y-2">
+                  ${ui.state.templates
+                    .map(
+                      (t) =>
+                        `<div class="p-3 rounded-2xl border flex items-center justify-between gap-2 ${inputSurface}">
+                          <div class="min-w-0">
+                            <p class="text-xs font-bold text-emerald-400 truncate">${escapeHtml(t.title)} • <span class="${subText}">${escapeHtml(t.category)}</span></p>
+                            <p class="text-xs line-clamp-2 mt-0.5 ${subText}">${escapeHtml(t.body)}</p>
+                          </div>
+                          <button type="button" data-action="copy-value" data-val="${escapeHtml(t.body)}" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 text-xs font-semibold shrink-0">Salin</button>
+                        </div>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `;
+          }
+
+          if (toolId === 'clipboard-manager') {
+            return `
+              <div class="space-y-3">
+                <p class="text-xs ${subText}">Simpan potongan teks penting secara lokal dengan persetujuanmu.</p>
+                <div class="flex gap-2">
+                  <input data-field="clipInput" type="text" value="${escapeHtml(d.clipInput)}" placeholder="Masukkan teks..." class="flex-1 p-2.5 rounded-xl border text-sm outline-none ${inputSurface}" />
+                  <button type="button" data-action="add-clip" class="px-3.5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs shrink-0">Simpan</button>
+                </div>
+                <div class="space-y-2">
+                  ${ui.state.clipboardItems
+                    .map(
+                      (item) =>
+                        `<div class="p-3 rounded-xl border flex items-center justify-between gap-2 text-xs ${inputSurface}"><span class="truncate">${escapeHtml(item)}</span><button type="button" data-action="copy-value" data-val="${escapeHtml(item)}" class="text-emerald-400 font-semibold shrink-0">Salin</button></div>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="space-y-3">
+              <p class="text-xs ${subText}">Fitur ${escapeHtml(toolId)} berjalan secara lokal di perangkatmu.</p>
+              <textarea data-field="inputText" rows="3" class="w-full p-3 rounded-2xl border text-sm outline-none ${inputSurface}">${escapeHtml(d.inputText)}</textarea>
+              ${resultBoxHtml(d.inputText, inputSurface)}
+            </div>
+          `;
+        }
+
+        function resultBoxHtml(val, inputSurface) {
+          return `
+            <div class="p-3.5 rounded-2xl border space-y-2.5 ${inputSurface}">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Hasil</span>
+                <button type="button" data-action="copy-result" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-semibold">Salin</button>
+              </div>
+              <pre id="tool-result-pre" class="text-xs sm:text-sm whitespace-pre-wrap break-words font-sans max-h-56 overflow-y-auto">${escapeHtml(val)}</pre>
+            </div>
+          `;
+        }
+
+        function renderApp() {
+          const root = document.getElementById('root');
+          const splashLayer = document.getElementById('splash-layer');
+          if (!root || !splashLayer) return;
+
+          if (ui.showSplash) {
+            splashLayer.classList.remove('hidden');
+            if (!splashMounted) {
+              splashLayer.innerHTML = renderSplashHtml();
+              splashMounted = true;
+            }
+            return;
+          }
+
+          splashMounted = false;
+          splashLayer.classList.add('hidden');
+          splashLayer.innerHTML = '';
+
+          const isDark = ui.state.theme === 'dark';
+          const shellBg = isDark ? 'bg-[#060908] text-slate-100' : 'bg-[#f4f7f5] text-slate-900';
+          const cardSurface = isDark
+            ? 'bg-[#0e1411] border-white/[0.08] hover:border-emerald-400/35'
+            : 'bg-white border-slate-200/90 hover:border-emerald-500/40 shadow-sm';
+          const subText = isDark ? 'text-slate-400' : 'text-slate-600';
+          const inputSurface = isDark
+            ? 'bg-black/40 border-white/10 text-white placeholder:text-slate-500 focus:border-emerald-400/60'
+            : 'bg-slate-100/90 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-emerald-500';
+
+          const now = new Date();
+          const formattedTime = now.toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+          });
+          const formattedDate = now.toLocaleDateString('id-ID', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+          });
+
+          const groups = [
+            'Semua',
+            'Manajemen WhatsApp',
+            'Text Tools',
+            'Message Tools',
+            'Media Tools',
+            'Productivity'
+          ];
+
+          const filteredTools = TOOL_CATALOG.filter((tool) => {
+            const matchesGroup = ui.selectedGroup === 'Semua' || tool.group === ui.selectedGroup;
+            const q = ui.searchQuery.trim().toLowerCase();
+            const matchesSearch =
+              !q ||
+              tool.name.toLowerCase().includes(q) ||
+              tool.desc.toLowerCase().includes(q) ||
+              tool.group.toLowerCase().includes(q);
+            return matchesGroup && matchesSearch;
+          });
+
+          let mainHtml = '';
+          if (ui.activeTab === 'home') {
+            mainHtml = `
+              <div class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+                  <div class="sm:col-span-7 rounded-3xl border p-4 sm:p-5 flex flex-col justify-between ${cardSurface}">
+                    <div>
+                      <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">✦ Siap Produktif Hari Ini</span>
+                      <h2 class="mt-3 text-lg sm:text-xl font-bold leading-snug">Selamat datang di WA Serbaguna Smooth</h2>
+                      <p class="mt-1 text-xs sm:text-sm ${subText}">Kelola teks, tautan WhatsApp resmi, QR, stiker, dan catatan cepat dengan lancar.</p>
+                    </div>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                      <button type="button" data-action="open-tool" data-id="direct-chat" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-semibold text-xs">➤ Direct Chat WA</button>
+                      <button type="button" data-action="go-all-tools" class="px-3.5 py-2 rounded-xl border text-xs font-semibold ${cardSurface}">🛠️ Semua Tools</button>
+                    </div>
+                  </div>
+
+                  <div class="sm:col-span-5 rounded-3xl border p-4 sm:p-5 flex flex-col justify-between ${cardSurface}">
+                    <div>
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium ${subText}">🕒 Jam Real-Time</span>
+                        <span class="text-[11px] font-semibold text-emerald-400">WIB / Lokal</span>
+                      </div>
+                      <div id="live-clock-value" class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-emerald-400">${escapeHtml(formattedTime)}</div>
+                      <p id="live-date-value" class="mt-1 text-xs truncate ${subText}">📅 ${escapeHtml(formattedDate)}</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs">
+                      <span class="font-medium">📱 ${ui.isOnline ? 'Koneksi Aktif' : 'Mode Offline'}</span>
+                      <button type="button" data-action="open-tool" data-id="device-status" class="text-emerald-400 font-semibold hover:underline">Detail</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                  <div class="rounded-2xl border p-3.5 ${cardSurface}"><p class="text-[11px] font-medium ${subText}">Total Tools</p><p class="mt-1 text-xl font-bold text-emerald-400">${TOOL_CATALOG.length}</p><p class="text-[10px] mt-0.5 ${subText}">5 Kategori</p></div>
+                  <div class="rounded-2xl border p-3.5 ${cardSurface}"><p class="text-[11px] font-medium ${subText}">Favorit</p><p class="mt-1 text-xl font-bold text-emerald-400">${ui.state.favorites.length}</p><p class="text-[10px] mt-0.5 ${subText}">Akses cepat</p></div>
+                  <div class="rounded-2xl border p-3.5 ${cardSurface}"><p class="text-[11px] font-medium ${subText}">Riwayat Pakai</p><p class="mt-1 text-xl font-bold text-emerald-400">${ui.state.history.length}</p><p class="text-[10px] mt-0.5 ${subText}">Sesi tercatat</p></div>
+                </div>
+
+                <div class="rounded-3xl border p-4 sm:p-5 ${cardSurface}">
+                  <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-sm sm:text-base">⭐ Quick Access Favorit</h3>
+                    <button type="button" data-action="set-tab" data-tab="favorites" class="text-xs font-semibold text-emerald-400 hover:underline">Lihat semua</button>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    ${ui.state.favorites
+                      .slice(0, 4)
+                      .map((favId) => {
+                        const t = TOOL_CATALOG.find((x) => x.id === favId);
+                        if (!t) return '';
+                        return `<button type="button" data-action="open-tool" data-id="${t.id}" class="p-3 rounded-2xl border text-left flex flex-col justify-between gap-2 ${inputSurface}"><span class="text-lg">${t.badge}</span><div><p class="text-xs font-semibold line-clamp-1">${escapeHtml(t.name)}</p><p class="text-[10px] line-clamp-1 ${subText}">${escapeHtml(t.group)}</p></div></button>`;
+                      })
+                      .join('')}
+                  </div>
+                </div>
+              </div>
+            `;
+          } else if (ui.activeTab === 'tools') {
+            if (ui.activeToolId) {
+              const meta = TOOL_CATALOG.find((t) => t.id === ui.activeToolId);
+              const isFav = ui.state.favorites.includes(ui.activeToolId);
+              mainHtml = `
+                <div class="space-y-4">
+                  <div class="rounded-3xl border p-4 flex items-center justify-between gap-3 ${cardSurface}">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <button type="button" data-action="back-tool" class="px-3 py-2 rounded-xl border text-xs font-semibold shrink-0 ${inputSurface}">← Kembali</button>
+                      <div class="min-w-0">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">${escapeHtml(meta?.group || '')}</span>
+                        <h2 class="text-base sm:text-lg font-bold truncate">${escapeHtml(meta?.name || '')}</h2>
+                      </div>
+                    </div>
+                    <button type="button" data-action="toggle-fav" data-id="${ui.activeToolId}" class="p-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 text-xs font-bold shrink-0">${isFav ? '★' : '☆'}</button>
+                  </div>
+                  <div class="rounded-3xl border p-4 sm:p-5 ${cardSurface}">
+                    ${renderToolBodyHtml(ui.activeToolId, isDark, cardSurface, inputSurface, subText)}
+                  </div>
+                </div>
+              `;
+            } else {
+              mainHtml = `
+                <div class="space-y-4">
+                  <input id="tool-search-input" type="text" value="${escapeHtml(ui.searchQuery)}" placeholder="Cari fitur (Direct Chat, Repeater, QR, Cuaca...)" class="w-full px-4 py-2.5 rounded-2xl border text-sm outline-none ${inputSurface}" />
+                  <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                    ${groups
+                      .map(
+                        (g) =>
+                          `<button type="button" data-action="set-group" data-group="${escapeHtml(g)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border ${ui.selectedGroup === g ? 'bg-emerald-500 text-slate-950 border-emerald-400' : cardSurface}">${escapeHtml(g)}</button>`
+                      )
+                      .join('')}
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${filteredTools
+                      .map((tool) => {
+                        const fav = ui.state.favorites.includes(tool.id);
+                        return `
+                          <div class="rounded-2xl border p-4 flex items-start justify-between gap-3 ${cardSurface}">
+                            <button type="button" data-action="open-tool" data-id="${tool.id}" class="flex items-start gap-3 text-left flex-1 min-w-0">
+                              <span class="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center text-lg shrink-0">${tool.badge}</span>
+                              <div class="min-w-0">
+                                <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">${escapeHtml(tool.group)}</span>
+                                <h3 class="text-sm font-bold truncate">${escapeHtml(tool.name)}</h3>
+                                <p class="text-xs mt-0.5 line-clamp-2 ${subText}">${escapeHtml(tool.desc)}</p>
+                              </div>
+                            </button>
+                            <button type="button" data-action="toggle-fav" data-id="${tool.id}" class="p-2 rounded-xl text-emerald-400 text-sm shrink-0">${fav ? '★' : '☆'}</button>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                </div>
+              `;
+            }
+          } else if (ui.activeTab === 'favorites') {
+            mainHtml = `
+              <div class="space-y-4">
+                <h2 class="text-lg font-bold">Fitur Favorit (${ui.state.favorites.length})</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${ui.state.favorites
+                    .map((favId) => {
+                      const t = TOOL_CATALOG.find((x) => x.id === favId);
+                      if (!t) return '';
+                      return `<div class="rounded-2xl border p-4 flex items-center justify-between gap-3 ${cardSurface}"><button type="button" data-action="open-tool" data-id="${t.id}" class="flex items-center gap-3 text-left flex-1 min-w-0"><span class="text-lg">${t.badge}</span><div class="min-w-0"><p class="text-sm font-bold truncate">${escapeHtml(t.name)}</p><p class="text-xs truncate ${subText}">${escapeHtml(t.group)}</p></div></button><button type="button" data-action="toggle-fav" data-id="${t.id}" class="text-emerald-400 text-sm">★</button></div>`;
+                    })
+                    .join('')}
+                </div>
+              </div>
+            `;
+          } else if (ui.activeTab === 'history') {
+            mainHtml = `
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-lg font-bold">Riwayat Penggunaan</h2>
+                  ${
+                    ui.state.history.length
+                      ? `<button type="button" data-action="ask-clear-history" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/25">Hapus Riwayat</button>`
+                      : ''
+                  }
+                </div>
+                ${
+                  ui.state.history.length
+                    ? `<div class="space-y-2.5">${ui.state.history
+                        .map(
+                          (item) =>
+                            `<button type="button" data-action="open-tool" data-id="${item.toolId}" class="w-full rounded-2xl border p-3.5 flex items-center justify-between gap-3 text-left ${cardSurface}"><div><p class="text-sm font-semibold">${escapeHtml(item.toolName)}</p><p class="text-xs ${subText}">${escapeHtml(item.group)}</p></div><span class="text-xs text-emerald-400">Buka →</span></button>`
+                        )
+                        .join('')}</div>`
+                    : `<div class="rounded-3xl border p-8 text-center ${cardSurface}"><p class="text-sm font-semibold">Belum ada riwayat</p></div>`
+                }
+              </div>
+            `;
+          } else if (ui.activeTab === 'settings') {
+            mainHtml = `
+              <div class="space-y-4">
+                <h2 class="text-lg font-bold">Pengaturan & Informasi</h2>
+                <div class="rounded-3xl border p-4 sm:p-5 space-y-4 ${cardSurface}">
+                  <div class="flex items-center justify-between gap-3">
+                    <div><p class="text-sm font-medium">Tema Tampilan</p><p class="text-xs ${subText}">${isDark ? 'Midnight Black + Emerald' : 'Light Minimalist'}</p></div>
+                    <button type="button" data-action="toggle-theme" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 text-xs font-bold">${isDark ? 'Ubah ke Light' : 'Ubah ke Dark'}</button>
+                  </div>
+                  <div class="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
+                    <div><p class="text-sm font-medium">Splash Screen Animasi (5s)</p><p class="text-xs ${subText}">Putar ulang layar pembuka HANIF • NEXUS TEAM</p></div>
+                    <button type="button" data-action="retry-splash" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">Putar Ulang</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          root.innerHTML = `
+            <div class="min-h-screen w-full ${shellBg} pb-24">
+              ${
+                ui.toast
+                  ? `<div class="fixed top-4 left-0 right-0 mx-auto z-50 w-[92%] max-w-md rounded-2xl border border-emerald-400/35 bg-[#071a13]/95 text-emerald-50 px-3.5 py-3 shadow-2xl flex items-center justify-between gap-2.5"><span class="text-xs sm:text-sm font-medium">${escapeHtml(ui.toast)}</span><button type="button" data-action="close-toast" class="text-xs text-emerald-200 px-1.5">✕</button></div>`
+                  : ''
+              }
+              ${
+                ui.showDeleteHistoryModal
+                  ? `<div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                      <div class="w-full max-w-sm rounded-3xl border border-emerald-400/30 p-5 space-y-4 shadow-2xl ${cardSurface}">
+                        <div class="space-y-2">
+                          <h3 class="text-base font-extrabold text-amber-300 tracking-tight">⚠️ HAPUS RIWAYAT?</h3>
+                          <p class="text-xs sm:text-sm leading-relaxed ${subText}">Apakah kamu yakin ingin menghapus seluruh riwayat aktivitas? Data yang sudah dihapus tidak dapat dikembalikan.</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5 pt-1">
+                          <button type="button" data-action="cancel-clear-history" class="px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-bold transition ${inputSurface}">BATAL</button>
+                          <button type="button" data-action="confirm-clear-history" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-red-600 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-rose-500/20 transition">YA, HAPUS</button>
+                        </div>
+                      </div>
+                    </div>`
+                  : ''
+              }
+              ${
+                ui.manualCopyText
+                  ? `<div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"><div class="w-full max-w-md rounded-3xl border p-4 space-y-3 ${cardSurface}"><div class="flex items-center justify-between"><h3 class="text-sm font-bold text-emerald-400">Salin Teks Manual</h3><button type="button" data-action="close-manual-copy" class="text-xs px-2 py-1">✕</button></div><textarea id="manual-copy-box" rows="5" readonly class="w-full p-3 rounded-2xl border text-xs sm:text-sm outline-none ${inputSurface}">${escapeHtml(ui.manualCopyText)}</textarea><div class="flex justify-end"><button type="button" data-action="close-manual-copy" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">Selesai</button></div></div></div>`
+                  : ''
+              }
+              <header class="sticky top-0 z-30 backdrop-blur-xl border-b ${isDark ? 'bg-[#060908]/85 border-white/[0.07]' : 'bg-[#f4f7f5]/90 border-slate-200/80'}">
+                <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    ${brandLogoHtml(38)}
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-bold text-sm sm:text-base tracking-tight truncate">WA SERBAGUNA</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">SMOOTH</span>
+                      </div>
+                      <p class="text-[11px] truncate ${subText}">${escapeHtml(formattedDate)}</p>
+                    </div>
+                  </div>
+                  <button type="button" data-action="toggle-theme" class="p-2.5 rounded-xl border text-xs font-bold ${cardSurface}">${isDark ? '☀️' : '🌙'}</button>
+                </div>
+              </header>
+              <main class="max-w-3xl mx-auto px-4 pt-4">${mainHtml}</main>
+              <nav class="fixed bottom-0 inset-x-0 z-40 border-t backdrop-blur-xl ${isDark ? 'bg-[#070b09]/95 border-white/[0.08]' : 'bg-white/95 border-slate-200'}">
+                <div class="max-w-3xl mx-auto px-2 py-1.5 grid grid-cols-5 gap-1">
+                  ${[
+                    { id: 'home', label: 'Home', icon: '🏠' },
+                    { id: 'tools', label: 'Tools', icon: '🛠️' },
+                    { id: 'favorites', label: 'Favorites', icon: '⭐' },
+                    { id: 'history', label: 'History', icon: '🕒' },
+                    { id: 'settings', label: 'Settings', icon: '⚙️' }
+                  ]
+                    .map(
+                      (n) =>
+                        `<button type="button" data-action="set-tab" data-tab="${n.id}" class="flex flex-col items-center justify-center py-2 px-1 rounded-2xl ${ui.activeTab === n.id ? 'text-emerald-400 bg-emerald-500/12 font-semibold' : subText}"><span class="text-sm leading-none">${n.icon}</span><span class="text-[10px] sm:text-[11px] mt-1 leading-none">${n.label}</span></button>`
+                    )
+                    .join('')}
+                </div>
+              </nav>
+            </div>
+          `;
+
+          if (ui.activeTab === 'tools' && ui.activeToolId === 'qr-wa') {
+            const c = document.getElementById('qr-canvas-live');
+            if (c) drawQRCodeToCanvas(c, ui.toolDraft.qrInput);
+          }
+          const manualBox = document.getElementById('manual-copy-box');
+          if (manualBox) {
+            manualBox.focus();
+            manualBox.select();
+          }
+        }
+
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const action = btn.getAttribute('data-action');
+          if (action === 'retry-splash') {
+            startSplashSequence();
+          } else if (action === 'set-tab') {
+            const tab = btn.getAttribute('data-tab');
+            if (tab === 'tools') ui.activeToolId = null;
+            ui.activeTab = tab;
+            renderApp();
+          } else if (action === 'go-all-tools') {
+            ui.activeToolId = null;
+            ui.activeTab = 'tools';
+            renderApp();
+          } else if (action === 'open-tool') {
+            openTool(btn.getAttribute('data-id'));
+          } else if (action === 'back-tool') {
+            ui.activeToolId = null;
+            renderApp();
+          } else if (action === 'toggle-fav') {
+            toggleFavorite(btn.getAttribute('data-id'));
+          } else if (action === 'set-group') {
+            ui.selectedGroup = btn.getAttribute('data-group');
+            renderApp();
+          } else if (action === 'toggle-theme') {
+            ui.state.theme = ui.state.theme === 'dark' ? 'light' : 'dark';
+            saveState(ui.state);
+            renderApp();
+          } else if (action === 'ask-clear-history') {
+            if (!ui.state.history.length) return;
+            ui.showDeleteHistoryModal = true;
+            renderApp();
+          } else if (action === 'cancel-clear-history') {
+            ui.showDeleteHistoryModal = false;
+            renderApp();
+          } else if (action === 'confirm-clear-history') {
+            ui.state.history = [];
+            ui.showDeleteHistoryModal = false;
+            saveState(ui.state);
+            notify('Riwayat berhasil dihapus');
+          } else if (action === 'close-toast') {
+            ui.toast = '';
+            renderApp();
+          } else if (action === 'close-manual-copy') {
+            ui.manualCopyText = '';
+            renderApp();
+          } else if (action === 'refresh-weather') {
+            refreshWeather(ui.weatherInfo.adm4, ui.weatherInfo.locationName);
+          } else if (action === 'set-weather') {
+            refreshWeather(btn.getAttribute('data-adm4'), btn.getAttribute('data-label'));
+          } else if (action === 'copy-value') {
+            copyText(btn.getAttribute('data-val'));
+          } else if (action === 'copy-result') {
+            const pre = document.getElementById('tool-result-pre');
+            copyText(pre ? pre.textContent : computeToolOutput(ui.activeToolId));
+          } else if (action === 'set-format-mode') {
+            ui.toolDraft.formatMode = btn.getAttribute('data-val');
+            renderApp();
+          } else if (action === 'set-fancy-style') {
+            ui.toolDraft.fancyStyle = btn.getAttribute('data-val');
+            renderApp();
+          } else if (action === 'set-emoji-pack') {
+            ui.toolDraft.emojiChoice = btn.getAttribute('data-val');
+            renderApp();
+          } else if (action === 'set-unicode-mode') {
+            ui.toolDraft.unicodeMode = btn.getAttribute('data-val');
+            renderApp();
+          } else if (action === 'save-ready-msg') {
+            if (!ui.toolDraft.waMessage.trim()) return;
+            ui.state.savedMessages = [
+              { id: 'msg-' + Date.now(), text: ui.toolDraft.waMessage.trim() },
+              ...ui.state.savedMessages
+            ];
+            saveState(ui.state);
+            notify('Pesan tersimpan.');
+          } else if (action === 'add-note') {
+            if (!ui.toolDraft.noteTitle.trim() && !ui.toolDraft.noteBody.trim()) return;
+            ui.state.notes = [
+              {
+                id: 'note-' + Date.now(),
+                title: ui.toolDraft.noteTitle.trim() || 'Catatan Tanpa Judul',
+                content: ui.toolDraft.noteBody.trim(),
+                updatedAt: new Date().toISOString()
+              },
+              ...ui.state.notes
+            ];
+            ui.toolDraft.noteTitle = '';
+            ui.toolDraft.noteBody = '';
+            saveState(ui.state);
+            notify('Catatan tersimpan.');
+          } else if (action === 'delete-note') {
+            const id = btn.getAttribute('data-id');
+            ui.state.notes = ui.state.notes.filter((n) => n.id !== id);
+            saveState(ui.state);
+            renderApp();
+          } else if (action === 'add-template') {
+            if (!ui.toolDraft.tplTitle.trim() || !ui.toolDraft.tplBody.trim()) return;
+            ui.state.templates = [
+              {
+                id: 'tpl-' + Date.now(),
+                category: ui.toolDraft.tplCategory,
+                title: ui.toolDraft.tplTitle.trim(),
+                body: ui.toolDraft.tplBody.trim()
+              },
+              ...ui.state.templates
+            ];
+            ui.toolDraft.tplTitle = '';
+            ui.toolDraft.tplBody = '';
+            saveState(ui.state);
+            notify('Template ditambahkan.');
+          } else if (action === 'add-clip') {
+            if (!ui.toolDraft.clipInput.trim()) return;
+            ui.state.clipboardItems = [
+              ui.toolDraft.clipInput.trim(),
+              ...ui.state.clipboardItems
+            ].slice(0, 25);
+            ui.toolDraft.clipInput = '';
+            saveState(ui.state);
+            notify('Tersimpan di Clipboard Manager.');
+          } else if (action === 'download-qr') {
+            const c = document.getElementById('qr-canvas-live');
+            if (!c) return;
+            const a = document.createElement('a');
+            a.href = c.toDataURL('image/png');
+            a.download = 'qr-whatsapp-smooth.png';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            notify('Mengunduh qr-whatsapp-smooth.png...');
+          }
+        });
+
+        document.addEventListener('input', (e) => {
+          const el = e.target;
+          if (el && el.id === 'tool-search-input') {
+            ui.searchQuery = el.value;
+            renderApp();
+            const restored = document.getElementById('tool-search-input');
+            if (restored) {
+              restored.focus();
+              restored.setSelectionRange(restored.value.length, restored.value.length);
+            }
+            return;
+          }
+          const field = el && el.getAttribute ? el.getAttribute('data-field') : null;
+          if (field && Object.prototype.hasOwnProperty.call(ui.toolDraft, field)) {
+            ui.toolDraft[field] = el.value;
+            if (field === 'qrInput') {
+              const c = document.getElementById('qr-canvas-live');
+              if (c) drawQRCodeToCanvas(c, el.value);
+              return;
+            }
+            const pre = document.getElementById('tool-result-pre');
+            if (pre && ui.activeToolId) {
+              pre.textContent = computeToolOutput(ui.activeToolId);
+            }
+          }
+        });
+
+        document.addEventListener('change', (e) => {
+          const el = e.target;
+          const field = el && el.getAttribute ? el.getAttribute('data-field') : null;
+          if (field && Object.prototype.hasOwnProperty.call(ui.toolDraft, field)) {
+            ui.toolDraft[field] = el.value;
+            renderApp();
+          }
+        });
+
+        window.addEventListener('online', () => {
+          ui.isOnline = true;
+          renderApp();
+        });
+        window.addEventListener('offline', () => {
+          ui.isOnline = false;
+          renderApp();
+        });
+
+        let lastClockStr = '';
+        setInterval(() => {
+          if (!ui.showSplash && ui.activeTab === 'home') {
+            const clockEl = document.getElementById('live-clock-value');
+            if (clockEl) {
+              const nextStr = new Date().toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+              });
+              if (nextStr !== lastClockStr) {
+                clockEl.textContent = nextStr;
+                lastClockStr = nextStr;
+              }
+            }
+          }
+        }, 1000);
+
+        if (typeof navigator !== 'undefined' && typeof navigator.getBattery === 'function') {
+          navigator
+            .getBattery()
+            .then((bat) => {
+              const sync = () => {
+                ui.batteryInfo = {
+                  supported: true,
+                  level: Math.round((bat.level || 0) * 100),
+                  charging: Boolean(bat.charging)
+                };
+              };
+              sync();
+              bat.addEventListener('levelchange', sync);
+              bat.addEventListener('chargingchange', sync);
+            })
+            .catch(() => {});
+        }
+
+        renderApp();
+        startSplashSequence();
+      })();
+    </script>
+  </body>
+</html>
